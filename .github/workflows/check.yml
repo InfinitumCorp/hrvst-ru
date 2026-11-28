@@ -1,0 +1,36 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  shellcheck:
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck scripts/*.sh
+      - name: site.env has every setting
+        run: |
+          set -euo pipefail
+          . ./site.env
+          : "${NAME:?}" "${SOURCE_REPO:?}" "${SOURCE_SHA:?}" "${HOST:?}" "${SSH_HOST:?}" "${CID_ISSUER:?}"
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "SOURCE_SHA must be a full commit SHA"; exit 1; }
+          [[ "$CID_ISSUER" == https://ru-id.cumuluscloud.app ]] || { echo "Russian accounts must sign in at Cumulus ID Russia"; exit 1; }
+      - name: no AI or search keys in the repo
+        run: |
+          ! grep -rEn '^(AI_API_KEY|OMNIROUTE_API_KEY|BRAVE_SEARCH_API_KEY|OPENCLAW_GATEWAY_TOKEN|CONJURE_PRODUCT_KEY)=' --exclude-dir=.git .
+  live:
+    # Checks the public site from GitHub's network (outside Russia). Manual only.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/check.sh

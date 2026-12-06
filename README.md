@@ -13,9 +13,10 @@ No secrets are in this repo.
 | Server | `hrvst-russia`, Yandex Cloud, Ubuntu 24.04, 2 vCPU / 4 GB / 20 GB SSD, `infinitum-product-sg` |
 | Public name | `https://ru-hrvst.infinitumcorporation.ai` (Cloudflare DNS only, not proxied) |
 | App | `hrvst.service` (systemd, user `hrvst`, Node 24, `--experimental-strip-types`) on port 7340 behind nginx. One release per source commit in `/opt/hrvst/releases`, 3 kept |
-| Data | `/var/lib/hrvst/hrvst.json` (0700, user `hrvst`). Nightly copy at 23:40 UTC to `/var/backups/hrvst` (7 kept), then the daily disk snapshot |
+| Data | `/var/lib/hrvst/hrvst.json` (0700, user `hrvst`). Sealed nightly backup at 23:40 UTC to `/var/backups/hrvst/*.inf5` — inf512-v1, AES-256-GCM under a 512-bit master key (`/etc/hrvst/inf512.key`, root-only) — 7 kept, then the daily disk snapshot carries only ciphertext |
 | Sign-in | Cumulus ID Russia, `https://ru-id.cumuluscloud.app`, client `hrvst` |
 | Service token | Made on the server once (`/etc/hrvst/api-token`, root-only), never printed or copied off |
+| Encryption at rest | inf512-v1 (512-bit key material: AES-256-GCM, HKDF-SHA-512). Backups are sealed; see `SECURITY-ENCRYPTION.md` |
 | Billing | Off: Stripe does not serve Russia |
 | AI / search | None set, so nothing about Russian contributors leaves the server. `setup.sh` refuses to run if any AI or search key is configured |
 | TLS | Let's Encrypt (webroot, no email), renewed by `certbot.timer`. Until the certificate exists, HTTP answers 503 so no personal data goes over plain HTTP |

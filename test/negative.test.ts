@@ -1,4 +1,4 @@
-// Negative paths: tamper, wrong key, wrong info, malformed headers, XTS edge rules.
+﻿// Negative paths: tamper, wrong key, wrong info, malformed headers, XTS edge rules.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -6,7 +6,7 @@ import * as N from "../third_party/inf512-v1/src/node.js";
 import * as F from "../third_party/inf512-v1/src/format.js";
 
 const here = new URL(".", import.meta.url).pathname.replace(/^\/(?=[A-Za-z]:)/, "");
-const V = JSON.parse(readFileSync(`${here}../../third_party/inf512-v1/vectors/inf512-v1.json`, "utf8"));
+const V = JSON.parse(readFileSync(`${here}../third_party/inf512-v1/vectors/inf512-v1.json`, "utf8"));
 const h = (s: string) => new Uint8Array(Buffer.from(s, "hex"));
 const master = N.randomMaster();
 const info = F.infoString("hrvst", "test", "id-1");
@@ -68,3 +68,4 @@ test("node and web GCM paths agree on fresh random envelopes (parity)", async ()
     assert.deepEqual(await W.openGcm(master, info, eN), data);
   }
 });
+

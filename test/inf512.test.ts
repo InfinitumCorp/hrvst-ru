@@ -1,4 +1,4 @@
-// inf512-v1 known-answer vectors: everything in vectors/inf512-v1.json must reproduce exactly.
+﻿// inf512-v1 known-answer vectors: everything in vectors/inf512-v1.json must reproduce exactly.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import * as W from "../third_party/inf512-v1/src/web.js";
 import * as F from "../third_party/inf512-v1/src/format.js";
 
 const here = new URL(".", import.meta.url).pathname.replace(/^\/(?=[A-Za-z]:)/, "");
-const V = JSON.parse(readFileSync(`${here}../../third_party/inf512-v1/vectors/inf512-v1.json`, "utf8"));
+const V = JSON.parse(readFileSync(`${here}../third_party/inf512-v1/vectors/inf512-v1.json`, "utf8"));
 const h = (s: string) => new Uint8Array(Buffer.from(s, "hex"));
 const x = (b: Uint8Array) => Buffer.from(b).toString("hex");
 
@@ -52,3 +52,4 @@ test("argon2id master derivation vector", () => {
     { memory: a.memoryKiB, passes: a.passes, parallelism: a.parallelism });
   assert.equal(x(m), a.master);
 });
+

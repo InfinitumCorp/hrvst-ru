@@ -1,0 +1,11 @@
+{
+  // Compiles this repo's tests (not the vendored lib — that has its own tsconfig in third_party/).
+  // Tests import ../third_party/... so rootDir must span both; output keeps test/ prefix.
+  "compilerOptions": {
+    "target": "ES2022", "module": "NodeNext", "moduleResolution": "NodeNext",
+    "outDir": "dist-test", "rootDir": ".", "strict": true,
+    "skipLibCheck": true, "types": ["node"], "typeRoots": ["../../repos/infinitum-crypto/node_modules/@types"]
+  },
+  "include": ["test/*.ts", "third_party/inf512-v1/src/**/*.ts"]
+}
+

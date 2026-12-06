@@ -1,0 +1,35 @@
+name: inf512-tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: inf512-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Compile vendored inf512-v1 and repo tests
+        run: |
+          # dev-only TypeScript compiler (never shipped; the runtime deps of the vendored lib are none)
+          npm install --no-save --prefix .ts-build typescript@5.9 @types/node@24
+          .ts-build/node_modules/.bin/tsc -p third_party/inf512-v1.tsconfig.json \
+            --typeRoots .ts-build/node_modules/@types
+          mkdir -p third_party/inf512-v1/dist/src
+          cp third_party/inf512-v1/dist/inf512-v1/src/* third_party/inf512-v1/dist/src/
+          rm -rf third_party/inf512-v1/dist/inf512-v1
+          .ts-build/node_modules/.bin/tsc -p tsconfig.test.json \
+            --typeRoots .ts-build/node_modules/@types --outDir dist-test/test --rootDir test
+      - name: Known-answer vectors, tamper, wrong key/info (vendored suite)
+        run: node --test dist-test/test/
+      - name: Harness round-trip/tamper/migration through the real CLI path
+        run: bash test/harness.sh

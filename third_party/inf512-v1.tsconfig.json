@@ -1,0 +1,11 @@
+{
+  // Compiles the vendored reference implementation to inf512-v1/dist/. Compiler
+  // options are byte-identical to infinitum-crypto/tsconfig.json upstream; only
+  // outDir/rootDir/include shift because this file sits in third_party/.
+  "compilerOptions": {
+    "target": "ES2022", "module": "NodeNext", "moduleResolution": "NodeNext",
+    "outDir": "inf512-v1/dist", "rootDir": ".", "strict": true, "declaration": true,
+    "skipLibCheck": true, "lib": ["ES2022", "DOM"], "types": ["node"]
+  },
+  "include": ["inf512-v1/src"]
+}

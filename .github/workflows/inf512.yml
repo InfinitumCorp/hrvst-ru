@@ -1,4 +1,4 @@
-name: inf512-tests
+﻿name: inf512-tests
 on:
   push:
     branches: [main]
@@ -28,8 +28,9 @@ jobs:
           cp third_party/inf512-v1/dist/inf512-v1/src/* third_party/inf512-v1/dist/src/
           rm -rf third_party/inf512-v1/dist/inf512-v1
           .ts-build/node_modules/.bin/tsc -p tsconfig.test.json \
-            --typeRoots .ts-build/node_modules/@types --outDir dist-test/test --rootDir test
+            --typeRoots .ts-build/node_modules/@types --outDir dist-test
       - name: Known-answer vectors, tamper, wrong key/info (vendored suite)
         run: node --test dist-test/test/
       - name: Harness round-trip/tamper/migration through the real CLI path
         run: bash test/harness.sh
+

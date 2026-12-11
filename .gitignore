@@ -1,2 +1,6 @@
 *.log
 *.tgz
+dist-test/
+third_party/inf512-v1/dist/
+.ts-build/
+third_party/inf512-v1/src/*.js

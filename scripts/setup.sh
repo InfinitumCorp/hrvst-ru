@@ -52,6 +52,22 @@ if ! sudo test -f /etc/hrvst/api-token; then
 fi
 sudo chmod 600 /etc/hrvst/api-token
 
+# inf512-v1 master key for data at rest (512-bit key material; there is no "AES-512"):
+# 64 random bytes hex, made here once, root-owned, never printed or copied off. The app and the
+# nightly backup job read it through a root-installed 0400 copy in /run, like the API token.
+INF512_LIB=/opt/hrvst/inf512
+sudo rm -rf "$INF512_LIB.tmp" && sudo mkdir -p "$INF512_LIB.tmp"
+sudo tar -xzf "/tmp/$NAME-inf512.tgz" -C "$INF512_LIB.tmp" --no-same-owner
+sudo test -f "$INF512_LIB.tmp/third_party/inf512-v1/dist/src/index.js" \
+  || { echo "[$NAME] inf512 payload has no vendored build" >&2; exit 1; }
+sudo chown -R root:root "$INF512_LIB.tmp" && sudo chmod -R a+rX,go-w "$INF512_LIB.tmp"
+sudo mv "$INF512_LIB.tmp" "$INF512_LIB"
+sudo install -d -m 0700 /etc/hrvst
+if ! sudo test -f /etc/hrvst/inf512.key; then
+  openssl rand -hex 64 | sudo tee /etc/hrvst/inf512.key >/dev/null
+fi
+sudo chmod 600 /etc/hrvst/inf512.key
+
 # Settings (no secrets). Billing is off: Stripe does not serve Russia. No AI or search providers are set,
 # so nothing about Russian contributors leaves this server.
 sudo tee /etc/hrvst/env >/dev/null <<EOF
@@ -81,32 +97,47 @@ User=hrvst
 Group=hrvst
 WorkingDirectory=/opt/hrvst/current
 EnvironmentFile=/etc/hrvst/env
-ExecStartPre=+/bin/sh -c 'install -m 0400 -o hrvst -g hrvst /etc/hrvst/api-token /run/hrvst-api-token'
-ExecStart=/bin/sh -c 'HRVST_API_TOKEN=$(cat /run/hrvst-api-token) exec /usr/local/bin/node --experimental-strip-types src/server.ts'
+ExecStartPre=+/bin/sh -c 'install -m 0400 -o hrvst -g hrvst /etc/hrvst/api-token /run/hrvst-api-token; install -m 0400 -o hrvst -g hrvst /etc/hrvst/inf512.key /run/hrvst-inf512-key'
+ExecStart=/bin/sh -c 'HRVST_API_TOKEN=$(cat /run/hrvst-api-token) INF512_KEY_FILE=/run/hrvst-inf512-key exec /usr/local/bin/node --experimental-strip-types src/server.ts'
 Restart=always
 RestartSec=2
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/hrvst
+ReadWritePaths=/var/lib/hrvst /run
 PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target
 EOF
 
-# Nightly copy of the data file (the 00:00 UTC disk snapshot then carries it). 7 kept, root-only.
+# Nightly sealed copy of the data file: the raw data is piped through inf512-v1
+# (vendored reference implementation, AES-256-GCM under a 512-bit master) so backups at
+# /var/backups/hrvst are ciphertext at rest; the 00:00 UTC disk snapshot then carries only
+# sealed copies. Plaintext that accumulated since the last run is wrapped on the way in;
+# already-sealed input passes through byte-for-byte. 7 kept, root-only.
 sudo tee /etc/systemd/system/hrvst-backup.service >/dev/null <<'EOF'
 [Unit]
-Description=[HRVST] (Russia) data file copy
+Description=[HRVST] (Russia) sealed data file backup (inf512-v1)
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'f=/var/lib/hrvst/hrvst.json; [ -f "$f" ] || exit 0; install -m 0600 "$f" /var/backups/hrvst/hrvst-$(date -u +%%Y%%m%%d).json; find /var/backups/hrvst -name "hrvst-*.json" -mtime +7 -delete'
+ExecStart=+/bin/sh -c '
+  set -eu
+  f=/var/lib/hrvst/hrvst.json
+  [ -f "$f" ] || exit 0
+  install -m 0400 -o root -g root /etc/hrvst/inf512.key /run/hrvst-inf512-key-backup
+  d=/var/backups/hrvst; out=$d/hrvst-$(date -u +%%Y%%m%%d).inf5
+  INF512_KEY_FILE=/run/hrvst-inf512-key-backup node /opt/hrvst/inf512/scripts/lib/seal.mjs migrate \
+    --product hrvst --purpose backup --id "$(date -u +%%Y%%m%%d)" < "$f" > "$out.tmp"
+  chmod 0600 "$out.tmp"; mv "$out.tmp" "$out"
+  rm -f /run/hrvst-inf512-key-backup
+  find "$d" -name "hrvst-*.inf5" -mtime +7 -delete
+  find "$d" -name "hrvst-*.json" -mtime +7 -delete'
 EOF
 sudo tee /etc/systemd/system/hrvst-backup.timer >/dev/null <<'EOF'
 [Unit]
-Description=Nightly [HRVST] (Russia) data file copy
+Description=Nightly [HRVST] (Russia) sealed data file backup
 
 [Timer]
 OnCalendar=*-*-* 23:40:00 UTC

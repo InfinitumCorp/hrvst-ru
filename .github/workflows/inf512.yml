@@ -30,7 +30,7 @@ jobs:
           .ts-build/node_modules/.bin/tsc -p tsconfig.test.json \
             --typeRoots .ts-build/node_modules/@types --outDir dist-test
       - name: Known-answer vectors, tamper, wrong key/info (vendored suite)
-        run: node --test dist-test/test/
+        run: node --test 'dist-test/test/*.test.js'
       - name: Harness round-trip/tamper/migration through the real CLI path
         run: bash test/harness.sh
 
